@@ -1,0 +1,4346 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Domain Idea Agent — HTTP API",
+    "version": "0.1.0",
+    "description": "Idea → ranked domain candidates, builder-namespace checks, brand-name candidates, and watchlists. Usable by humans (web) and agents (MCP).\n\nEvery request/response body is defined by a Zod schema in `packages/schemas` (the single source of truth). This document is GENERATED from those schemas — run `pnpm docs:api` to regenerate, and the sync test fails on any drift.\n\n**Error envelope (§4):** every non-2xx response is `{ error: { code, message } }`."
+  },
+  "servers": [
+    {
+      "url": "https://domain-agent-api.l92-labs.com",
+      "description": "Production API worker"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System",
+      "description": "Health, telemetry, and the registrar handoff."
+    },
+    {
+      "name": "Core",
+      "description": "The suggest/check/rewrite pipeline."
+    },
+    {
+      "name": "Enrichment",
+      "description": "Namespace + deep-check enrichment surfaces."
+    },
+    {
+      "name": "Watchlist",
+      "description": "Identity-scoped domain watch CRUD."
+    },
+    {
+      "name": "MCP",
+      "description": "The /mcp Streamable HTTP JSON-RPC server."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "sk_live_<32hex>",
+        "description": "A Domain Idea Agent API key (`sk_live_<32hex>`) issued via the offline admin CLI. Anonymous callers may omit it on `optional`-auth routes (Turnstile-gated); `required` routes 401 without it, and `pro` routes 403 unless the key is Pro-tier."
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "registrar",
+              "rdap",
+              "hybrid"
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "provider"
+        ],
+        "additionalProperties": false
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "AvailabilityProvider": {
+        "type": "string",
+        "enum": [
+          "registrar",
+          "rdap",
+          "hybrid"
+        ]
+      },
+      "AvailabilitySource": {
+        "type": "string",
+        "enum": [
+          "registrar",
+          "rdap",
+          "whois"
+        ]
+      },
+      "AvailabilityResult": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string"
+          },
+          "available": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "priceUsd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "registrar",
+              "rdap",
+              "whois"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "domain",
+          "available",
+          "priceUsd",
+          "checkedAt"
+        ],
+        "additionalProperties": false
+      },
+      "CheckRequest": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "additionalProperties": false
+      },
+      "CheckResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "priceUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "checkedAt": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "registrar",
+                    "rdap",
+                    "whois"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expiresAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "domain",
+                "available",
+                "priceUsd",
+                "checkedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "additionalProperties": false
+      },
+      "SearchMode": {
+        "type": "string",
+        "enum": [
+          "explore",
+          "professional"
+        ]
+      },
+      "Constraints": {
+        "type": "object",
+        "properties": {
+          "tlds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "maxLength": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 15
+          },
+          "language": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 8,
+            "default": "en"
+          },
+          "allowHyphens": {
+            "type": "boolean",
+            "default": false
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          },
+          "direction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "searchMode": {
+            "type": "string",
+            "enum": [
+              "explore",
+              "professional"
+            ]
+          },
+          "ownableOnly": {
+            "type": "boolean"
+          },
+          "endingsPerName": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        },
+        "additionalProperties": false
+      },
+      "SuggestRequest": {
+        "type": "object",
+        "properties": {
+          "idea": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500
+          },
+          "constraints": {
+            "type": "object",
+            "properties": {
+              "tlds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "maxLength": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 20,
+                "default": 15
+              },
+              "language": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 8,
+                "default": "en"
+              },
+              "allowHyphens": {
+                "type": "boolean",
+                "default": false
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50,
+                "default": 20
+              },
+              "direction": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "searchMode": {
+                "type": "string",
+                "enum": [
+                  "explore",
+                  "professional"
+                ]
+              },
+              "ownableOnly": {
+                "type": "boolean"
+              },
+              "endingsPerName": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "additionalProperties": false,
+            "default": {}
+          },
+          "turnstileToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "idea"
+        ],
+        "additionalProperties": false
+      },
+      "SuggestResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "scoreBreakdown": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "crowding": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "unknown"
+                  ]
+                },
+                "tlds": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "tld": {
+                        "type": "string"
+                      },
+                      "domain": {
+                        "type": "string"
+                      },
+                      "available": {
+                        "type": [
+                          "boolean",
+                          "null"
+                        ]
+                      },
+                      "priceUsd": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "tier": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "score": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "ideaFit": {
+                        "type": "boolean"
+                      },
+                      "meaning": {
+                        "type": "string"
+                      },
+                      "registerUrl": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "availabilitySource": {
+                        "type": "string",
+                        "enum": [
+                          "registrar",
+                          "rdap",
+                          "whois"
+                        ]
+                      },
+                      "availabilityReason": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "expiresAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "registerLinks": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "registrar": {
+                              "type": "string"
+                            },
+                            "url": {
+                              "type": "string",
+                              "format": "uri"
+                            }
+                          },
+                          "required": [
+                            "registrar",
+                            "url"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 4
+                      }
+                    },
+                    "required": [
+                      "tld",
+                      "domain",
+                      "available",
+                      "priceUsd",
+                      "tier",
+                      "score",
+                      "registerUrl"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "enrichment": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "namespaces": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "enum": [
+                              "available",
+                              "taken",
+                              "unknown"
+                            ]
+                          },
+                          "propertyNames": {
+                            "enum": [
+                              "github",
+                              "npm",
+                              "pypi",
+                              "crates",
+                              "docker",
+                              "gitlab",
+                              "rubygems",
+                              "nuget",
+                              "jsr",
+                              "homebrew",
+                              "huggingface",
+                              "bluesky"
+                            ]
+                          }
+                        },
+                        "history": {
+                          "type": "object",
+                          "properties": {
+                            "hadWaybackSnapshots": {
+                              "type": "boolean"
+                            },
+                            "firstSeenYear": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "hadTlsCert": {
+                              "type": "boolean"
+                            },
+                            "resolvesNow": {
+                              "type": "boolean"
+                            },
+                            "hasMx": {
+                              "type": "boolean"
+                            },
+                            "probes": {
+                              "type": "object",
+                              "properties": {
+                                "wayback": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ok",
+                                    "fail"
+                                  ]
+                                },
+                                "crt": {
+                                  "$ref": "#/components/schemas/SuggestResponse/properties/results/items/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                                },
+                                "dns": {
+                                  "$ref": "#/components/schemas/SuggestResponse/properties/results/items/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                                }
+                              },
+                              "required": [
+                                "wayback",
+                                "crt",
+                                "dns"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "hadWaybackSnapshots",
+                            "firstSeenYear",
+                            "hadTlsCert",
+                            "resolvesNow",
+                            "hasMx"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "collision": {
+                          "type": "string",
+                          "enum": [
+                            "likely",
+                            "unlikely",
+                            "unknown"
+                          ]
+                        },
+                        "liability": {
+                          "type": "string",
+                          "enum": [
+                            "clean",
+                            "prior_use",
+                            "unknown"
+                          ]
+                        },
+                        "collisionExact": {
+                          "type": "string",
+                          "enum": [
+                            "likely",
+                            "unlikely",
+                            "unknown"
+                          ]
+                        },
+                        "collisionEntity": {
+                          "type": "string",
+                          "enum": [
+                            "likely",
+                            "unlikely",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "namespaces",
+                        "history",
+                        "collision",
+                        "liability"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "web": {
+                  "type": "object",
+                  "properties": {
+                    "resultCount": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "host": {
+                            "type": "string"
+                          },
+                          "nameMatch": {
+                            "type": "boolean"
+                          },
+                          "relevance": {
+                            "type": "string",
+                            "enum": [
+                              "direct",
+                              "related",
+                              "incidental"
+                            ]
+                          },
+                          "relevanceReason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "url",
+                          "description"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "analysis": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "clear",
+                            "light",
+                            "moderate",
+                            "strong"
+                          ]
+                        },
+                        "exactMatchCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinctHostCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "findings": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 3
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "ai",
+                            "heuristic"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "level",
+                        "exactMatchCount",
+                        "distinctHostCount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "resultCount",
+                    "results"
+                  ],
+                  "additionalProperties": false
+                },
+                "signals": {
+                  "type": "object",
+                  "properties": {
+                    "radioAmbiguity": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "low",
+                        "high"
+                      ]
+                    },
+                    "typoRisk": {
+                      "$ref": "#/components/schemas/SuggestResponse/properties/results/items/properties/signals/properties/radioAmbiguity"
+                    },
+                    "tmProximity": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "low",
+                            "high"
+                          ]
+                        },
+                        "match": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "level"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "radioAmbiguity",
+                    "typoRisk"
+                  ],
+                  "additionalProperties": false
+                },
+                "crossLanguageCollision": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "possible",
+                    "likely"
+                  ]
+                },
+                "verdict": {
+                  "type": "string",
+                  "enum": [
+                    "strong-candidate",
+                    "usable",
+                    "needs-caution"
+                  ]
+                },
+                "verdictReasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "survivalEvidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "rationale": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                }
+              },
+              "required": [
+                "name",
+                "score",
+                "scoreBreakdown",
+                "crowding",
+                "tlds"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "webRejected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestResponse/properties/results/items"
+            }
+          },
+          "requestedTlds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checkedTlds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requestedTldCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "checkedTldCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capHit": {
+            "type": "boolean"
+          },
+          "searchId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "explore",
+              "professional"
+            ]
+          },
+          "professionalSummary": {
+            "type": "string"
+          },
+          "budget": {
+            "type": "object",
+            "properties": {
+              "rounds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2
+              },
+              "availabilityChecks": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "braveSearches": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "aiReviews": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rejectedSinceRound1": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "rounds",
+              "availabilityChecks",
+              "braveSearches",
+              "aiReviews"
+            ],
+            "additionalProperties": false
+          },
+          "findMore": {
+            "type": "object",
+            "properties": {
+              "instruction": {
+                "type": "string"
+              },
+              "avoid": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "instruction",
+              "avoid"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "results",
+          "searchId"
+        ],
+        "additionalProperties": false
+      },
+      "NameResult": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "scoreBreakdown": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "crowding": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "unknown"
+            ]
+          },
+          "tlds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tld": {
+                  "type": "string"
+                },
+                "domain": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "priceUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "tier": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "ideaFit": {
+                  "type": "boolean"
+                },
+                "meaning": {
+                  "type": "string"
+                },
+                "registerUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "availabilitySource": {
+                  "type": "string",
+                  "enum": [
+                    "registrar",
+                    "rdap",
+                    "whois"
+                  ]
+                },
+                "availabilityReason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expiresAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "registerLinks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "registrar": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string",
+                        "format": "uri"
+                      }
+                    },
+                    "required": [
+                      "registrar",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 4
+                }
+              },
+              "required": [
+                "tld",
+                "domain",
+                "available",
+                "priceUsd",
+                "tier",
+                "score",
+                "registerUrl"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "enrichment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "namespaces": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "enum": [
+                        "available",
+                        "taken",
+                        "unknown"
+                      ]
+                    },
+                    "propertyNames": {
+                      "enum": [
+                        "github",
+                        "npm",
+                        "pypi",
+                        "crates",
+                        "docker",
+                        "gitlab",
+                        "rubygems",
+                        "nuget",
+                        "jsr",
+                        "homebrew",
+                        "huggingface",
+                        "bluesky"
+                      ]
+                    }
+                  },
+                  "history": {
+                    "type": "object",
+                    "properties": {
+                      "hadWaybackSnapshots": {
+                        "type": "boolean"
+                      },
+                      "firstSeenYear": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "hadTlsCert": {
+                        "type": "boolean"
+                      },
+                      "resolvesNow": {
+                        "type": "boolean"
+                      },
+                      "hasMx": {
+                        "type": "boolean"
+                      },
+                      "probes": {
+                        "type": "object",
+                        "properties": {
+                          "wayback": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "fail"
+                            ]
+                          },
+                          "crt": {
+                            "$ref": "#/components/schemas/NameResult/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                          },
+                          "dns": {
+                            "$ref": "#/components/schemas/NameResult/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                          }
+                        },
+                        "required": [
+                          "wayback",
+                          "crt",
+                          "dns"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "hadWaybackSnapshots",
+                      "firstSeenYear",
+                      "hadTlsCert",
+                      "resolvesNow",
+                      "hasMx"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "collision": {
+                    "type": "string",
+                    "enum": [
+                      "likely",
+                      "unlikely",
+                      "unknown"
+                    ]
+                  },
+                  "liability": {
+                    "type": "string",
+                    "enum": [
+                      "clean",
+                      "prior_use",
+                      "unknown"
+                    ]
+                  },
+                  "collisionExact": {
+                    "type": "string",
+                    "enum": [
+                      "likely",
+                      "unlikely",
+                      "unknown"
+                    ]
+                  },
+                  "collisionEntity": {
+                    "type": "string",
+                    "enum": [
+                      "likely",
+                      "unlikely",
+                      "unknown"
+                    ]
+                  }
+                },
+                "required": [
+                  "namespaces",
+                  "history",
+                  "collision",
+                  "liability"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "web": {
+            "type": "object",
+            "properties": {
+              "resultCount": {
+                "type": "integer"
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "nameMatch": {
+                      "type": "boolean"
+                    },
+                    "relevance": {
+                      "type": "string",
+                      "enum": [
+                        "direct",
+                        "related",
+                        "incidental"
+                      ]
+                    },
+                    "relevanceReason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "url",
+                    "description"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "analysis": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "clear",
+                      "light",
+                      "moderate",
+                      "strong"
+                    ]
+                  },
+                  "exactMatchCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "distinctHostCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "findings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 3
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "ai",
+                      "heuristic"
+                    ]
+                  }
+                },
+                "required": [
+                  "level",
+                  "exactMatchCount",
+                  "distinctHostCount"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "resultCount",
+              "results"
+            ],
+            "additionalProperties": false
+          },
+          "signals": {
+            "type": "object",
+            "properties": {
+              "radioAmbiguity": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "low",
+                  "high"
+                ]
+              },
+              "typoRisk": {
+                "$ref": "#/components/schemas/NameResult/properties/signals/properties/radioAmbiguity"
+              },
+              "tmProximity": {
+                "type": "object",
+                "properties": {
+                  "level": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "low",
+                      "high"
+                    ]
+                  },
+                  "match": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "level"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "radioAmbiguity",
+              "typoRisk"
+            ],
+            "additionalProperties": false
+          },
+          "crossLanguageCollision": {
+            "type": "string",
+            "enum": [
+              "none",
+              "possible",
+              "likely"
+            ]
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "strong-candidate",
+              "usable",
+              "needs-caution"
+            ]
+          },
+          "verdictReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "survivalEvidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "name",
+          "score",
+          "scoreBreakdown",
+          "crowding",
+          "tlds"
+        ],
+        "additionalProperties": false
+      },
+      "ScoreBreakdown": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "TldOption": {
+        "type": "object",
+        "properties": {
+          "tld": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "available": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "priceUsd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "ideaFit": {
+            "type": "boolean"
+          },
+          "meaning": {
+            "type": "string"
+          },
+          "registerUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "availabilitySource": {
+            "type": "string",
+            "enum": [
+              "registrar",
+              "rdap",
+              "whois"
+            ]
+          },
+          "availabilityReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "registerLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "registrar": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "registrar",
+                "url"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "tld",
+          "domain",
+          "available",
+          "priceUsd",
+          "tier",
+          "score",
+          "registerUrl"
+        ],
+        "additionalProperties": false
+      },
+      "Crowding": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "unknown"
+        ]
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "strong-candidate",
+          "usable",
+          "needs-caution"
+        ]
+      },
+      "NameSignals": {
+        "type": "object",
+        "properties": {
+          "radioAmbiguity": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "high"
+            ]
+          },
+          "typoRisk": {
+            "$ref": "#/components/schemas/NameSignals/properties/radioAmbiguity"
+          },
+          "tmProximity": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "low",
+                  "high"
+                ]
+              },
+              "match": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "level"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "radioAmbiguity",
+          "typoRisk"
+        ],
+        "additionalProperties": false
+      },
+      "SignalLevel": {
+        "type": "string",
+        "enum": [
+          "none",
+          "low",
+          "high"
+        ]
+      },
+      "CrossLanguageCollision": {
+        "type": "string",
+        "enum": [
+          "none",
+          "possible",
+          "likely"
+        ]
+      },
+      "Avail": {
+        "type": "string",
+        "enum": [
+          "available",
+          "taken",
+          "unknown"
+        ]
+      },
+      "NamespaceSource": {
+        "type": "string",
+        "enum": [
+          "github",
+          "npm",
+          "pypi",
+          "crates",
+          "docker",
+          "gitlab",
+          "rubygems",
+          "nuget",
+          "jsr",
+          "homebrew",
+          "huggingface",
+          "bluesky"
+        ]
+      },
+      "ProbeStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "fail"
+        ]
+      },
+      "HistoryProbes": {
+        "type": "object",
+        "properties": {
+          "wayback": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "fail"
+            ]
+          },
+          "crt": {
+            "$ref": "#/components/schemas/HistoryProbes/properties/wayback"
+          },
+          "dns": {
+            "$ref": "#/components/schemas/HistoryProbes/properties/wayback"
+          }
+        },
+        "required": [
+          "wayback",
+          "crt",
+          "dns"
+        ],
+        "additionalProperties": false
+      },
+      "EnrichmentHistory": {
+        "type": "object",
+        "properties": {
+          "hadWaybackSnapshots": {
+            "type": "boolean"
+          },
+          "firstSeenYear": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hadTlsCert": {
+            "type": "boolean"
+          },
+          "resolvesNow": {
+            "type": "boolean"
+          },
+          "hasMx": {
+            "type": "boolean"
+          },
+          "probes": {
+            "type": "object",
+            "properties": {
+              "wayback": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "fail"
+                ]
+              },
+              "crt": {
+                "$ref": "#/components/schemas/EnrichmentHistory/properties/probes/properties/wayback"
+              },
+              "dns": {
+                "$ref": "#/components/schemas/EnrichmentHistory/properties/probes/properties/wayback"
+              }
+            },
+            "required": [
+              "wayback",
+              "crt",
+              "dns"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "hadWaybackSnapshots",
+          "firstSeenYear",
+          "hadTlsCert",
+          "resolvesNow",
+          "hasMx"
+        ],
+        "additionalProperties": false
+      },
+      "Enrichment": {
+        "type": "object",
+        "properties": {
+          "namespaces": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "available",
+                "taken",
+                "unknown"
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "github",
+                "npm",
+                "pypi",
+                "crates",
+                "docker",
+                "gitlab",
+                "rubygems",
+                "nuget",
+                "jsr",
+                "homebrew",
+                "huggingface",
+                "bluesky"
+              ]
+            }
+          },
+          "history": {
+            "type": "object",
+            "properties": {
+              "hadWaybackSnapshots": {
+                "type": "boolean"
+              },
+              "firstSeenYear": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hadTlsCert": {
+                "type": "boolean"
+              },
+              "resolvesNow": {
+                "type": "boolean"
+              },
+              "hasMx": {
+                "type": "boolean"
+              },
+              "probes": {
+                "type": "object",
+                "properties": {
+                  "wayback": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "fail"
+                    ]
+                  },
+                  "crt": {
+                    "$ref": "#/components/schemas/Enrichment/properties/history/properties/probes/properties/wayback"
+                  },
+                  "dns": {
+                    "$ref": "#/components/schemas/Enrichment/properties/history/properties/probes/properties/wayback"
+                  }
+                },
+                "required": [
+                  "wayback",
+                  "crt",
+                  "dns"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "hadWaybackSnapshots",
+              "firstSeenYear",
+              "hadTlsCert",
+              "resolvesNow",
+              "hasMx"
+            ],
+            "additionalProperties": false
+          },
+          "collision": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "unlikely",
+              "unknown"
+            ]
+          },
+          "liability": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "prior_use",
+              "unknown"
+            ]
+          },
+          "collisionExact": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "unlikely",
+              "unknown"
+            ]
+          },
+          "collisionEntity": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "unlikely",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "namespaces",
+          "history",
+          "collision",
+          "liability"
+        ],
+        "additionalProperties": false
+      },
+      "NamespaceRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "ecosystem": {
+            "type": "string",
+            "enum": [
+              "python",
+              "node",
+              "rust",
+              "go",
+              "cli",
+              "ai"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "github",
+                "npm",
+                "pypi",
+                "crates",
+                "docker",
+                "gitlab",
+                "rubygems",
+                "nuget",
+                "jsr",
+                "homebrew",
+                "huggingface",
+                "bluesky"
+              ]
+            }
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "NamespaceResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "namespaces": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "available",
+                "taken",
+                "unknown"
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "github",
+                "npm",
+                "pypi",
+                "crates",
+                "docker",
+                "gitlab",
+                "rubygems",
+                "nuget",
+                "jsr",
+                "homebrew",
+                "huggingface",
+                "bluesky"
+              ]
+            }
+          },
+          "checkedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "namespaces",
+          "checkedAt"
+        ],
+        "additionalProperties": false
+      },
+      "WebResult": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "nameMatch": {
+            "type": "boolean"
+          },
+          "relevance": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "related",
+              "incidental"
+            ]
+          },
+          "relevanceReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "WebFootprintLevel": {
+        "type": "string",
+        "enum": [
+          "clear",
+          "light",
+          "moderate",
+          "strong"
+        ]
+      },
+      "WebFootprintAnalysis": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "clear",
+              "light",
+              "moderate",
+              "strong"
+            ]
+          },
+          "exactMatchCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "distinctHostCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "summary": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "heuristic"
+            ]
+          }
+        },
+        "required": [
+          "level",
+          "exactMatchCount",
+          "distinctHostCount"
+        ],
+        "additionalProperties": false
+      },
+      "WebSearch": {
+        "type": "object",
+        "properties": {
+          "resultCount": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                },
+                "nameMatch": {
+                  "type": "boolean"
+                },
+                "relevance": {
+                  "type": "string",
+                  "enum": [
+                    "direct",
+                    "related",
+                    "incidental"
+                  ]
+                },
+                "relevanceReason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "url",
+                "description"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "analysis": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "string",
+                "enum": [
+                  "clear",
+                  "light",
+                  "moderate",
+                  "strong"
+                ]
+              },
+              "exactMatchCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "distinctHostCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "summary": {
+                "type": "string"
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 3
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "ai",
+                  "heuristic"
+                ]
+              }
+            },
+            "required": [
+              "level",
+              "exactMatchCount",
+              "distinctHostCount"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "resultCount",
+          "results"
+        ],
+        "additionalProperties": false
+      },
+      "DeepcheckRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "DeepcheckResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "web": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "resultCount": {
+                    "type": "integer"
+                  },
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "host": {
+                          "type": "string"
+                        },
+                        "nameMatch": {
+                          "type": "boolean"
+                        },
+                        "relevance": {
+                          "type": "string",
+                          "enum": [
+                            "direct",
+                            "related",
+                            "incidental"
+                          ]
+                        },
+                        "relevanceReason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "url",
+                        "description"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "analysis": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "clear",
+                          "light",
+                          "moderate",
+                          "strong"
+                        ]
+                      },
+                      "exactMatchCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "distinctHostCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "findings": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 3
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "ai",
+                          "heuristic"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "exactMatchCount",
+                      "distinctHostCount"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "resultCount",
+                  "results"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "web"
+        ],
+        "additionalProperties": false
+      },
+      "RewriteIdeaRequest": {
+        "type": "object",
+        "properties": {
+          "idea": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 420
+          }
+        },
+        "required": [
+          "idea"
+        ],
+        "additionalProperties": false
+      },
+      "RewriteIdeaResponse": {
+        "type": "object",
+        "properties": {
+          "idea": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 420
+          }
+        },
+        "required": [
+          "idea"
+        ],
+        "additionalProperties": false
+      },
+      "WatchlistStatus": {
+        "type": "string",
+        "enum": [
+          "watching",
+          "available_notified",
+          "expired"
+        ]
+      },
+      "WatchlistItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "watching",
+              "available_notified",
+              "expired"
+            ]
+          },
+          "lastCheckedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "domain",
+          "status",
+          "lastCheckedAt",
+          "notifiedAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "WatchlistCreateRequest": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 253
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "additionalProperties": false
+      },
+      "WatchlistCreateResponse": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "domain": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "watching",
+                  "available_notified",
+                  "expired"
+                ]
+              },
+              "lastCheckedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "notifiedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "domain",
+              "status",
+              "lastCheckedAt",
+              "notifiedAt",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "item"
+        ],
+        "additionalProperties": false
+      },
+      "WatchlistListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "domain": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "watching",
+                    "available_notified",
+                    "expired"
+                  ]
+                },
+                "lastCheckedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "notifiedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "expiresAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "domain",
+                "status",
+                "lastCheckedAt",
+                "notifiedAt",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "WatchlistDeleteResponse": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "deleted"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "health",
+        "summary": "Liveness probe + active availability provider",
+        "description": "Returns `200` with `{ ok: true, provider }` as long as the Worker is reachable and the configured availability provider (registrar | rdap | hybrid) constructed successfully. Constructing the provider validates the required runtime secrets, so a misconfigured hybrid deployment fails closed here instead of reporting false health.",
+        "tags": [
+          "System"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Worker is healthy; names the active availability provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/suggest": {
+      "post": {
+        "operationId": "suggest",
+        "summary": "Generate ranked domain candidates for an idea",
+        "description": "The core pipeline. Generates a fixed candidate pool from the idea + constraints, scores each name on a TLD-independent base (brandability/length/pronounceability/clean/trademark), then attaches a ranked `tlds[]` array per name with per-ending availability, price, and (in professional mode) enrichment + advisory verdict.\n\n**Modes** (M2.1): `explore` (default) is free-signal only — zero Brave/AI web-review calls (ADR-9). `professional` runs a bounded wider-web screen (≤30 Brave searches, ≤30 AI reviews, at most two rounds) and is **Pro-gated**. The canonical field is `constraints.searchMode`; the legacy `constraints.ownableOnly` is still accepted for rolling deployment.\n\n**TLD truth** (M1.9): the 100-check availability budget can cap the per-name TLD set; the response reports `requestedTlds` vs. `checkedTlds` + a `capHit` flag so a caller never assumes the full requested set was probed.",
+        "tags": [
+          "Core"
+        ],
+        "x-rate-limit": "Anon: suggest bucket (per-IP token bucket). Pro: elevated key-scoped bucket. Professional mode additionally requires a Pro key.",
+        "x-turnstile": true,
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "description": "Idea + optional constraints + (anon) Turnstile token.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One `NameResult` row per unique candidate, with ranked `tlds[]`. Includes mode/budget truth fields and (professional mode) `webRejected`, `budget`, `findMore`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error (bad idea/constraints/Turnstile).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Professional mode requested without a Pro-tier key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (anon or key-scoped bucket).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream name-generation provider unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/suggest/stream": {
+      "post": {
+        "operationId": "suggestStream",
+        "summary": "Suggest pipeline as a progressive NDJSON stream",
+        "description": "The exact `/api/suggest` pipeline, streamed: one JSON event per line (`status` stage changes, provisional `rows` after availability and after research, then the authoritative `results` / `rejected` / `summary` events, terminal `done`). Progress events are hints only — the final `results` event is the validated shortlist. Guards (Turnstile, Pro gating, rate limits) are identical and still return plain JSON errors before the stream starts. Older clients can ignore the stream entirely and keep using `/api/suggest`.",
+        "tags": [
+          "Core"
+        ],
+        "x-rate-limit": "Shares the suggest bucket (per-IP / key-scoped).",
+        "x-turnstile": true,
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "description": "Identical body to /api/suggest.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`application/x-ndjson` — one JSON pipeline event per line, flushed per stage."
+          },
+          "400": {
+            "description": "Validation error (bad idea/constraints/Turnstile).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Professional mode requested without a Pro-tier key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (anon or key-scoped bucket).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Upstream name-generation provider unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/check": {
+      "post": {
+        "operationId": "check",
+        "summary": "Check availability for 1–100 fully-qualified domains",
+        "description": "Cache-first (spec §6) availability check. Per-domain results come from the active provider (registrar/rdap/hybrid) on cache misses; `available: null` means the provider was inconclusive (e.g. a TLD with no RDAP server) — never guess. Input order is preserved; invalid/duplicate names are dropped.",
+        "tags": [
+          "Core"
+        ],
+        "x-rate-limit": "Anon: check bucket (per-IP). Pro: elevated key-scoped bucket.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "description": "Array of 1–100 fully-qualified domain names.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-domain availability result, in input order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error (no valid domain names).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/namespace": {
+      "post": {
+        "operationId": "namespace",
+        "summary": "Check a bare name across builder-namespace registries",
+        "description": "Resolves the source set via the ecosystem map (`sources[]` wins, then `ecosystem`, then the default set) and runs cache-first namespace probes (github, npm, pypi, docker, …). Per-source failures degrade to `unknown`; the route never 5xxs on a flaky upstream. A read-only `GITHUB_TOKEN` (when configured) lifts the GitHub probe from 60/h to 5000/h.",
+        "tags": [
+          "Enrichment"
+        ],
+        "x-rate-limit": "Anon: 30/hour/IP (§8b namespace bucket).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "description": "Bare name + optional ecosystem/sources selector.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamespaceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-source availability for the requested name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamespaceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (30/hour/IP anon).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deepcheck": {
+      "post": {
+        "operationId": "deepcheck",
+        "summary": "On-demand live web search for one name (Pro-only)",
+        "description": "Single-name, user-triggered wider-web screen: a Brave SERP search followed by an AI review that classifies the footprint (`clear | light | moderate | strong`). `web` is `null` when `BRAVE_API_KEY` is unset or Brave errors. This is the same web-analysis pass that professional-mode `/api/suggest` runs internally, exposed for one name on demand.",
+        "tags": [
+          "Enrichment"
+        ],
+        "x-rate-limit": "Pro: deepcheck bucket. Anon/free callers are 403'd before any paid call.",
+        "security": [
+          {
+            "bearerAuth": [
+              "pro"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A single bare name to deep-check.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeepcheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Name + web footprint. `web` is null when Brave is unavailable upstream.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeepcheckResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Pro tier required (anon/free denied before any paid call).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rewrite": {
+      "post": {
+        "operationId": "rewrite",
+        "summary": "Refine a rough idea into a professional naming brief",
+        "description": "Focused \"spark\" pass that rewrites a rough naming brief into a sharper one. It intentionally runs NO availability, namespace, or web-footprint checks — those stay in `/api/suggest`. Use it to tighten the idea before generating candidates.",
+        "tags": [
+          "Core"
+        ],
+        "x-rate-limit": "Shares the suggest bucket (per-IP / key-scoped).",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "description": "The rough idea to refine (10–420 chars).",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewriteIdeaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The refined idea, ready to feed to /api/suggest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewriteIdeaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream name-generation provider failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist": {
+      "get": {
+        "operationId": "watchlistList",
+        "summary": "List the caller's watched domains",
+        "description": "Returns every watchlist row owned by the verified caller, newest first. Anonymous callers get 401 — watchlists are identity-required (there is no useful anonymous behavior).",
+        "tags": [
+          "Watchlist"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Watchlist rows owned by the caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No verified API key (watchlists are identity-required).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "watchlistCreate",
+        "summary": "Add a domain to the caller's watchlist",
+        "description": "Creates a watch for the verified caller. Idempotent on the (user, domain) pair — re-POSTing the same domain returns the existing row. The 6h cron re-checks availability and emails the owner on a taken-to-available transition (status moves to `available_notified`). Hard cap of 50 active watches per user.",
+        "tags": [
+          "Watchlist"
+        ],
+        "x-rate-limit": "Anon/free: 30/h. Pro: 200/h. Per-user row cap of 50 watches.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "The fully-qualified domain to watch.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Newly created watch (or the existing row on idempotent re-POST).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistCreateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error (malformed domain).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No verified API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Watchlist full (50/watch cap) — delete one first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchlist/{id}": {
+      "delete": {
+        "operationId": "watchlistDelete",
+        "summary": "Remove a domain from the caller's watchlist",
+        "description": "Owner-scoped deletion. A row that does not exist OR belongs to another user both surface as 404 — the SQL `WHERE user_id = ?` makes the distinction invisible so a leaked id is not an oracle.",
+        "tags": [
+          "Watchlist"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistDeleteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No verified API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such watchlist id for this caller.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/handoff": {
+      "get": {
+        "operationId": "handoff",
+        "summary": "Counted redirect to the account-neutral registrar",
+        "description": "Server-side 302 to the hardcoded, account-neutral Cloudflare Registrar handoff URL. Exists so the \"user clicked Buy\" conversion event is measurable server-side (a single `console.log` metric line keyed by TLD), not only via best-effort client telemetry. No account id, operator info, or per-user token is forwarded; the `domain` query is used only to derive the TLD for the metric. Invalid domains still 302 (the navigation intent was real).",
+        "tags": [
+          "System"
+        ],
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Redirect to the Cloudflare Registrar handoff URL."
+          }
+        }
+      }
+    },
+    "/api/event": {
+      "post": {
+        "operationId": "event",
+        "summary": "Anonymous client telemetry (fire-and-forget)",
+        "description": "The web client fires a one-line JSON event for measurable in-product actions (copy, shortlist, compare, find-more, refine-language, handoff click). The server's ONLY job is to drop these onto `console.log` inside the standard metric envelope — there is no Analytics Engine, no D1/KV write; log retention IS the retention contract. A strict event-name allowlist bounds the volume. Returns 204 on success and on soft-failure; telemetry must never become a UX problem.",
+        "tags": [
+          "System"
+        ],
+        "x-rate-limit": "60/hour/IP (anon event bucket).",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Accepted (no body). Also returned for soft-failures."
+          },
+          "400": {
+            "description": "Validation error (unknown event / malformed props).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload too large (>1024 bytes).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/access/request": {
+      "post": {
+        "operationId": "accessRequest",
+        "summary": "Send a verification code to an email (P5 access tier)",
+        "description": "Sends a 6-digit code via the configured email adapter and stores it in KV for 10 minutes (one-time use, 60 s per-email resend throttle). ALWAYS returns 204 — the response never reveals whether the address is known. Requires `ACCESS_TOKEN_SECRET`; without it the route 503s and the whole access tier degrades to off.",
+        "tags": [
+          "Access"
+        ],
+        "x-rate-limit": "5/h per IP (access bucket).",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Code sent (or silently dropped for an undeliverable address)."
+          },
+          "400": {
+            "description": "Validation error (malformed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Turnstile check failed (when wired).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A code was sent recently — wait before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Access tier not configured (ACCESS_TOKEN_SECRET missing).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/access/verify": {
+      "post": {
+        "operationId": "accessVerify",
+        "summary": "Exchange a code for an access token",
+        "description": "Verifies the 6-digit code (one-time use) and returns a stateless HMAC access token (30 d). The browser presents it as `x-access-token` on suggest/rewrite/deepcheck to draw from the elevated email-verified quota (e.g. suggest 60/h vs the 10/h anon IP bucket). No D1 read on the hot path; rotate `ACCESS_TOKEN_SECRET` to revoke every token.",
+        "tags": [
+          "Access"
+        ],
+        "x-rate-limit": "20/h per IP (accessVerify bucket).",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The verified email + access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "accessToken": {
+                      "type": "string",
+                      "minLength": 16
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "accessToken"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong or expired code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Access tier not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shortlist": {
+      "post": {
+        "operationId": "shortlistCreate",
+        "summary": "Publish a shareable shortlist snapshot",
+        "description": "Stores the posted result rows (1–25 `NameResult`s + optional idea line) as an anonymous D1 snapshot and returns a random capability id. The client composes the `/s/{id}` share URL; anyone holding the id can read the snapshot. No account, no PII — the body stores only what the creator chose to publish. Availability was verified at creation time and may go stale; readers are warned in the UI.",
+        "tags": [
+          "Shortlist"
+        ],
+        "x-rate-limit": "Anon: 20/h per IP. Pro: 60/h per key.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "description": "The shortlist rows to publish (1–25) + optional idea line.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idea": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "score": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "scoreBreakdown": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "number"
+                          }
+                        },
+                        "crowding": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high",
+                            "unknown"
+                          ]
+                        },
+                        "tlds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "tld": {
+                                "type": "string"
+                              },
+                              "domain": {
+                                "type": "string"
+                              },
+                              "available": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              "priceUsd": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "tier": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3
+                              },
+                              "score": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "ideaFit": {
+                                "type": "boolean"
+                              },
+                              "meaning": {
+                                "type": "string"
+                              },
+                              "registerUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "availabilitySource": {
+                                "type": "string",
+                                "enum": [
+                                  "registrar",
+                                  "rdap",
+                                  "whois"
+                                ]
+                              },
+                              "availabilityReason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "expiresAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "registerLinks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "registrar": {
+                                      "type": "string"
+                                    },
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "registrar",
+                                    "url"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "maxItems": 4
+                              }
+                            },
+                            "required": [
+                              "tld",
+                              "domain",
+                              "available",
+                              "priceUsd",
+                              "tier",
+                              "score",
+                              "registerUrl"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "enrichment": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "namespaces": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "enum": [
+                                      "available",
+                                      "taken",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "propertyNames": {
+                                    "enum": [
+                                      "github",
+                                      "npm",
+                                      "pypi",
+                                      "crates",
+                                      "docker",
+                                      "gitlab",
+                                      "rubygems",
+                                      "nuget",
+                                      "jsr",
+                                      "homebrew",
+                                      "huggingface",
+                                      "bluesky"
+                                    ]
+                                  }
+                                },
+                                "history": {
+                                  "type": "object",
+                                  "properties": {
+                                    "hadWaybackSnapshots": {
+                                      "type": "boolean"
+                                    },
+                                    "firstSeenYear": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "hadTlsCert": {
+                                      "type": "boolean"
+                                    },
+                                    "resolvesNow": {
+                                      "type": "boolean"
+                                    },
+                                    "hasMx": {
+                                      "type": "boolean"
+                                    },
+                                    "probes": {
+                                      "type": "object",
+                                      "properties": {
+                                        "wayback": {
+                                          "type": "string",
+                                          "enum": [
+                                            "ok",
+                                            "fail"
+                                          ]
+                                        },
+                                        "crt": {
+                                          "$ref": "#/properties/results/items/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                                        },
+                                        "dns": {
+                                          "$ref": "#/properties/results/items/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                                        }
+                                      },
+                                      "required": [
+                                        "wayback",
+                                        "crt",
+                                        "dns"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "hadWaybackSnapshots",
+                                    "firstSeenYear",
+                                    "hadTlsCert",
+                                    "resolvesNow",
+                                    "hasMx"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "collision": {
+                                  "type": "string",
+                                  "enum": [
+                                    "likely",
+                                    "unlikely",
+                                    "unknown"
+                                  ]
+                                },
+                                "liability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "clean",
+                                    "prior_use",
+                                    "unknown"
+                                  ]
+                                },
+                                "collisionExact": {
+                                  "type": "string",
+                                  "enum": [
+                                    "likely",
+                                    "unlikely",
+                                    "unknown"
+                                  ]
+                                },
+                                "collisionEntity": {
+                                  "type": "string",
+                                  "enum": [
+                                    "likely",
+                                    "unlikely",
+                                    "unknown"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "namespaces",
+                                "history",
+                                "collision",
+                                "liability"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "web": {
+                          "type": "object",
+                          "properties": {
+                            "resultCount": {
+                              "type": "integer"
+                            },
+                            "results": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "url": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "host": {
+                                    "type": "string"
+                                  },
+                                  "nameMatch": {
+                                    "type": "boolean"
+                                  },
+                                  "relevance": {
+                                    "type": "string",
+                                    "enum": [
+                                      "direct",
+                                      "related",
+                                      "incidental"
+                                    ]
+                                  },
+                                  "relevanceReason": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "url",
+                                  "description"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "analysis": {
+                              "type": "object",
+                              "properties": {
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "clear",
+                                    "light",
+                                    "moderate",
+                                    "strong"
+                                  ]
+                                },
+                                "exactMatchCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "distinctHostCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "summary": {
+                                  "type": "string"
+                                },
+                                "findings": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "maxItems": 3
+                                },
+                                "source": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ai",
+                                    "heuristic"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "level",
+                                "exactMatchCount",
+                                "distinctHostCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "resultCount",
+                            "results"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "signals": {
+                          "type": "object",
+                          "properties": {
+                            "radioAmbiguity": {
+                              "type": "string",
+                              "enum": [
+                                "none",
+                                "low",
+                                "high"
+                              ]
+                            },
+                            "typoRisk": {
+                              "$ref": "#/properties/results/items/properties/signals/properties/radioAmbiguity"
+                            },
+                            "tmProximity": {
+                              "type": "object",
+                              "properties": {
+                                "level": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none",
+                                    "low",
+                                    "high"
+                                  ]
+                                },
+                                "match": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "level"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "radioAmbiguity",
+                            "typoRisk"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "crossLanguageCollision": {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "possible",
+                            "likely"
+                          ]
+                        },
+                        "verdict": {
+                          "type": "string",
+                          "enum": [
+                            "strong-candidate",
+                            "usable",
+                            "needs-caution"
+                          ]
+                        },
+                        "verdictReasons": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "survivalEvidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "rationale": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 240
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "score",
+                        "scoreBreakdown",
+                        "crowding",
+                        "tlds"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 25
+                  }
+                },
+                "required": [
+                  "results"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The capability id for the new snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 6,
+                      "maxLength": 32
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error (empty or oversized results array).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Snapshot write failed (D1 unavailable).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shortlist/{id}": {
+      "get": {
+        "operationId": "shortlistGet",
+        "summary": "Read a shared shortlist snapshot",
+        "description": "Returns the stored snapshot verbatim plus its creation timestamp. Unauthenticated by design — the random 12-character id is the capability; unknown or malformed ids return 404 without distinguishing the two cases.",
+        "tags": [
+          "Shortlist"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The stored snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "shortlist": {
+                      "type": "object",
+                      "properties": {
+                        "idea": {
+                          "type": "string"
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "score": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "scoreBreakdown": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "number"
+                                }
+                              },
+                              "crowding": {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "unknown"
+                                ]
+                              },
+                              "tlds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "tld": {
+                                      "type": "string"
+                                    },
+                                    "domain": {
+                                      "type": "string"
+                                    },
+                                    "available": {
+                                      "type": [
+                                        "boolean",
+                                        "null"
+                                      ]
+                                    },
+                                    "priceUsd": {
+                                      "type": [
+                                        "number",
+                                        "null"
+                                      ]
+                                    },
+                                    "tier": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 3
+                                    },
+                                    "score": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "ideaFit": {
+                                      "type": "boolean"
+                                    },
+                                    "meaning": {
+                                      "type": "string"
+                                    },
+                                    "registerUrl": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "availabilitySource": {
+                                      "type": "string",
+                                      "enum": [
+                                        "registrar",
+                                        "rdap",
+                                        "whois"
+                                      ]
+                                    },
+                                    "availabilityReason": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "expiresAt": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "registerLinks": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "registrar": {
+                                            "type": "string"
+                                          },
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          }
+                                        },
+                                        "required": [
+                                          "registrar",
+                                          "url"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "maxItems": 4
+                                    }
+                                  },
+                                  "required": [
+                                    "tld",
+                                    "domain",
+                                    "available",
+                                    "priceUsd",
+                                    "tier",
+                                    "score",
+                                    "registerUrl"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "enrichment": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "namespaces": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                          "type": "string",
+                                          "enum": [
+                                            "available",
+                                            "taken",
+                                            "unknown"
+                                          ]
+                                        },
+                                        "propertyNames": {
+                                          "enum": [
+                                            "github",
+                                            "npm",
+                                            "pypi",
+                                            "crates",
+                                            "docker",
+                                            "gitlab",
+                                            "rubygems",
+                                            "nuget",
+                                            "jsr",
+                                            "homebrew",
+                                            "huggingface",
+                                            "bluesky"
+                                          ]
+                                        }
+                                      },
+                                      "history": {
+                                        "type": "object",
+                                        "properties": {
+                                          "hadWaybackSnapshots": {
+                                            "type": "boolean"
+                                          },
+                                          "firstSeenYear": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "hadTlsCert": {
+                                            "type": "boolean"
+                                          },
+                                          "resolvesNow": {
+                                            "type": "boolean"
+                                          },
+                                          "hasMx": {
+                                            "type": "boolean"
+                                          },
+                                          "probes": {
+                                            "type": "object",
+                                            "properties": {
+                                              "wayback": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "ok",
+                                                  "fail"
+                                                ]
+                                              },
+                                              "crt": {
+                                                "$ref": "#/properties/shortlist/properties/results/items/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                                              },
+                                              "dns": {
+                                                "$ref": "#/properties/shortlist/properties/results/items/properties/enrichment/anyOf/0/properties/history/properties/probes/properties/wayback"
+                                              }
+                                            },
+                                            "required": [
+                                              "wayback",
+                                              "crt",
+                                              "dns"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": [
+                                          "hadWaybackSnapshots",
+                                          "firstSeenYear",
+                                          "hadTlsCert",
+                                          "resolvesNow",
+                                          "hasMx"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "collision": {
+                                        "type": "string",
+                                        "enum": [
+                                          "likely",
+                                          "unlikely",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "liability": {
+                                        "type": "string",
+                                        "enum": [
+                                          "clean",
+                                          "prior_use",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "collisionExact": {
+                                        "type": "string",
+                                        "enum": [
+                                          "likely",
+                                          "unlikely",
+                                          "unknown"
+                                        ]
+                                      },
+                                      "collisionEntity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "likely",
+                                          "unlikely",
+                                          "unknown"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "namespaces",
+                                      "history",
+                                      "collision",
+                                      "liability"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "web": {
+                                "type": "object",
+                                "properties": {
+                                  "resultCount": {
+                                    "type": "integer"
+                                  },
+                                  "results": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "url": {
+                                          "type": "string",
+                                          "format": "uri"
+                                        },
+                                        "description": {
+                                          "type": "string"
+                                        },
+                                        "host": {
+                                          "type": "string"
+                                        },
+                                        "nameMatch": {
+                                          "type": "boolean"
+                                        },
+                                        "relevance": {
+                                          "type": "string",
+                                          "enum": [
+                                            "direct",
+                                            "related",
+                                            "incidental"
+                                          ]
+                                        },
+                                        "relevanceReason": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "title",
+                                        "url",
+                                        "description"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "analysis": {
+                                    "type": "object",
+                                    "properties": {
+                                      "level": {
+                                        "type": "string",
+                                        "enum": [
+                                          "clear",
+                                          "light",
+                                          "moderate",
+                                          "strong"
+                                        ]
+                                      },
+                                      "exactMatchCount": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "distinctHostCount": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "summary": {
+                                        "type": "string"
+                                      },
+                                      "findings": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "maxItems": 3
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "enum": [
+                                          "ai",
+                                          "heuristic"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "level",
+                                      "exactMatchCount",
+                                      "distinctHostCount"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "resultCount",
+                                  "results"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "signals": {
+                                "type": "object",
+                                "properties": {
+                                  "radioAmbiguity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "none",
+                                      "low",
+                                      "high"
+                                    ]
+                                  },
+                                  "typoRisk": {
+                                    "$ref": "#/properties/shortlist/properties/results/items/properties/signals/properties/radioAmbiguity"
+                                  },
+                                  "tmProximity": {
+                                    "type": "object",
+                                    "properties": {
+                                      "level": {
+                                        "type": "string",
+                                        "enum": [
+                                          "none",
+                                          "low",
+                                          "high"
+                                        ]
+                                      },
+                                      "match": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "level"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "radioAmbiguity",
+                                  "typoRisk"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "crossLanguageCollision": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "possible",
+                                  "likely"
+                                ]
+                              },
+                              "verdict": {
+                                "type": "string",
+                                "enum": [
+                                  "strong-candidate",
+                                  "usable",
+                                  "needs-caution"
+                                ]
+                              },
+                              "verdictReasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "survivalEvidence": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "rationale": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 240
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "score",
+                              "scoreBreakdown",
+                              "crowding",
+                              "tlds"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "results"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "shortlist",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or malformed id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Stored payload is unreadable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "operationId": "mcp",
+        "summary": "MCP Streamable HTTP server (JSON-RPC 2.0)",
+        "description": "Streamable HTTP MCP server (JSON-RPC 2.0). Lets MCP clients (Inspector, Claude Code, Cursor) drive the same pipelines as the HTTP API as authenticated tool calls. Each tool returns its route's JSON body verbatim as a single text content block; a Pro-required 403 or rate-limit 429 surfaces to the agent exactly as it would to an HTTP client.\n\nEvery request MUST carry `Authorization: Bearer sk_live_<32hex>` — anonymous callers are 401'd at the transport gate before the McpAgent runs.\n\nTools:\n- `suggest_domains` — Generate ranked domain name candidates for an idea (explore mode by default; professional mode requires a Pro API key). Optional `direction` (one short phrase) steers the theme/tone of generation — write concrete, feature-focused briefs; avoid theme words the idea does not mean. Returns one row per unique name with a ranked tlds[] array, scores, enrichment badges, and an advisory verdict.\n- `check_availability` — Check whether one or more fully-qualified domain names are available to register. Returns per-domain availability, price, source, and reason.\n- `check_namespace` — Check whether a bare name is already taken across builder-namespace registries (github, npm, pypi, docker, ...). Returns per-source availability.\n- `watch_domain` — Add a domain to the authenticated caller's watchlist. The 6h cron re-checks availability and emails the owner on a taken-to-available transition.\n- `generate_logo` — Generate monochrome vector logo candidates (Recraft AI) for a brand name. Returns distinct concepts as SVG text (monogram, abstract symbol, geometric mark): up to 3 per call for free callers (shared daily budget), up to 6 with a Pro key, which also gets higher rate limits.\n- `derive_brand_kit` — Derive a tailored brand kit (palette/typography/voice/tagline/positioning) for a name via the Kimi LLM. Set fast=true for 2 palette directions (~2x faster — use when the calling client has tight read timeouts); default is 8 directions. Optionally pass a selected markSvg to also get deterministic SVG exports (recolored mark, mono, inverse, favicon). Returns tokens.css/json + brand.md.\n\nInput schemas are committed as JSON Schema snapshots in `apps/api/mcp/snapshots/` (regenerate with `pnpm test:mcp-snapshots`). See `apps/api/mcp/README.md` for the Inspector + Claude Code setup.",
+        "tags": [
+          "MCP"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A JSON-RPC 2.0 envelope. Required methods: `initialize` (returns an mcp-session-id), then `notifications/initialized`, then `tools/list` or `tools/call`. Every POST after `initialize` MUST carry the returned `mcp-session-id` header.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "jsonrpc",
+                  "method"
+                ],
+                "properties": {
+                  "jsonrpc": {
+                    "type": "string",
+                    "enum": [
+                      "2.0"
+                    ]
+                  },
+                  "id": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "initialize",
+                      "notifications/initialized",
+                      "tools/list",
+                      "tools/call",
+                      "ping"
+                    ]
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 response (`application/json`) or an SSE stream (`text/event-stream`) depending on the request's `accept` header. The first `initialize` response carries the `mcp-session-id` header."
+          },
+          "401": {
+            "description": "Anonymous callers (no/malformed/unknown Bearer key) are rejected before the McpAgent runs. MCP is an authenticated surface — there is no useful anonymous behavior."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "generate_logo",
+  "description": "Generate monochrome vector logo candidates (Recraft AI) for a brand name. Returns distinct concepts as SVG text (monogram, abstract symbol, geometric mark): up to 3 per call for free callers (shared daily budget), up to 6 with a Pro key, which also gets higher rate limits.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "brief": {
+        "type": "string",
+        "maxLength": 500
+      },
+      "style": {
+        "type": "string",
+        "enum": [
+          "minimal",
+          "playful",
+          "techy",
+          "editorial",
+          "organic",
+          "architectural"
+        ]
+      },
+      "concepts": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 6
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}

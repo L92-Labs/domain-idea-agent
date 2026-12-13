@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // As of @cloudflare/vitest-pool-workers 0.13+ the `cloudflare:test`
+    // ambient types moved to the package's `/types` subpath (the bare entry
+    // no longer re-exports them). Listing it here makes `import { SELF } from
+    // "cloudflare:test"` resolve in tests.
+    "types": [
+      "@cloudflare/workers-types",
+      "@cloudflare/vitest-pool-workers/types",
+      "vitest/globals"
+    ],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "prompts/**/*.ts"],
+  "exclude": [
+    // Node-pool dev tools: use node:fs / node:path / __dirname to regenerate
+    // committed artifacts (the cloudflare:test pool can't write the host fs).
+    // Excluded from THIS workers-only typecheck (@types/node isn't in `types`,
+    // so node:fs would not resolve); vitest typechecks each at run time.
+    "test/mcp-snapshots.gen.test.ts",
+    "test/api-reference.gen.test.ts"
+  ]
+}

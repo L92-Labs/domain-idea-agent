@@ -1,0 +1,37 @@
+{
+  "name": "@domain-idea-agent/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 127.0.0.1 --port 8787 --var TURNSTILE_ENABLED:false",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:mcp-snapshots": "vitest run --config vitest.snapshots.config.ts",
+    "test:docs-sync": "vitest run --config vitest.docs.config.ts",
+    "docs:api": "vitest run --config vitest.docs.config.ts",
+    "db:migrate:local": "wrangler d1 migrations apply domainagent --local",
+    "db:migrate:remote": "wrangler d1 migrations apply domainagent --remote",
+    "issue-key": "node scripts/issue-api-key.ts"
+  },
+  "dependencies": {
+    "@domain-idea-agent/brandkit": "workspace:*",
+    "@domain-idea-agent/schemas": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "agents": "0.17.4",
+    "hono": "^4.13.26",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.173.1",
+    "zod-to-json-schema": "3.25.2"
+  }
+}

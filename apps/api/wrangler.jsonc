@@ -1,0 +1,61 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "domainagent",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "analytics_engine_datasets": [
+    {
+      "binding": "METRICS",
+      "dataset": "domainagent_metrics"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "domainagent",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "RATE_LIMITER", "class_name": "RateLimiter" },
+      { "name": "MCP_OBJECT", "class_name": "McpServerDO" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1-ratelimiter", "new_sqlite_classes": ["RateLimiter"] },
+    { "tag": "v2-mcp", "new_sqlite_classes": ["McpServerDO"] }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "send_email": [
+    {
+      "name": "SEND_EMAIL",
+      "remote": true
+    }
+  ],
+  "vars": {
+    "FREE_LOGO_DAILY_BUDGET_CENTS": "1000",
+    "PRO_GATED": "true",
+    "AVAILABILITY_PROVIDER": "rdap",
+    "NAMEGEN_MODEL": "@cf/moonshotai/kimi-k2.6",
+    "WEB_ANALYSIS_MODEL": "@cf/moonshotai/kimi-k2.6",
+    "EMAIL_ADAPTER": "log",
+    "EMAIL_FROM": "Naminx <watch@example.com>"
+  },
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  }
+}

@@ -1,0 +1,23 @@
+/* Naminx light palette. Mirrors app/globals.css; see docs/branding.md. */
+:root {
+  /* Naminx logo palette + accessible UI variants. */
+  --brand-ink: #3d2e24;            /* primary mark + wordmark */
+  --brand-orange: #c75b2a;         /* exact logo accent */
+  --brand-accent: #ba5023;         /* accessible CTA fill */
+  --brand-accent-dark: #a6421b;    /* pressed/focus accent (existing app token) */
+  --brand-bg: #f6f1e8;             /* warm paper app background */
+
+  /* Supporting neutrals (already used by the app; codified here for brand parity) */
+  --brand-surface: #fcf9f4;
+  --brand-surface-raised: #ffffff;
+  --brand-field: #f0e9df;
+  --brand-muted: #6b5d52;
+  --brand-faint: #716358;          /* WCAG-AA corrected (M2.12) */
+  --brand-line: #ded2c4;
+  --brand-line-strong: #c8b6a5;
+
+  /* Functional */
+  --brand-danger: #a04337;
+  --brand-warning: #84651d;
+  --brand-warning-soft: #f5efdf;
+}

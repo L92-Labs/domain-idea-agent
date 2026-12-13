@@ -1,0 +1,6 @@
+.next/
+.open-next/
+*.tsbuildinfo
+
+# M2.13 — Lighthouse CI local reports (see LIGHTHOUSE.md)
+.lighthouseci/

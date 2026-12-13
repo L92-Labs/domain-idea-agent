@@ -1,0 +1,23 @@
+{
+  "name": "check_availability",
+  "description": "Check whether one or more fully-qualified domain names are available to register. Returns per-domain availability, price, source, and reason.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "names": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "maxItems": 100
+      }
+    },
+    "required": [
+      "names"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}

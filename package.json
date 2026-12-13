@@ -1,0 +1,29 @@
+{
+  "name": "domainagent",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Idea to ranked domains, builder-namespace checks, and brand-name candidates. Humans (web) and agents (MCP).",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "pnpm --filter @domain-idea-agent/api dev",
+    "dev:web": "pnpm --filter @domain-idea-agent/web dev",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint .",
+    "test": "pnpm --filter @domain-idea-agent/api test",
+    "docs:api": "pnpm --filter @domain-idea-agent/api docs:api",
+    "deploy:api": "pnpm --filter @domain-idea-agent/api run deploy",
+    "db:migrate:local": "pnpm --filter @domain-idea-agent/api db:migrate:local",
+    "db:migrate:remote": "pnpm --filter @domain-idea-agent/api db:migrate:remote"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.22.0"
+}

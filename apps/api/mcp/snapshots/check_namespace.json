@@ -1,0 +1,50 @@
+{
+  "name": "check_namespace",
+  "description": "Check whether a bare name is already taken across builder-namespace registries (github, npm, pypi, docker, ...). Returns per-source availability.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "ecosystem": {
+        "type": "string",
+        "enum": [
+          "python",
+          "node",
+          "rust",
+          "go",
+          "cli",
+          "ai"
+        ]
+      },
+      "sources": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "github",
+            "npm",
+            "pypi",
+            "crates",
+            "docker",
+            "gitlab",
+            "rubygems",
+            "nuget",
+            "jsr",
+            "homebrew",
+            "huggingface",
+            "bluesky"
+          ]
+        }
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}

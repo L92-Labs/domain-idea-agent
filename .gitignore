@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+coverage/
+.vscode/*
+!.vscode/extensions.json
+
+# Next.js / OpenNext
+.next/
+.open-next/
+next-env.d.ts
+out/
+
+# Local browser QA artifacts
+.playwright-cli/
+output/
+apps/web/test-results/
+apps/web/playwright-report/

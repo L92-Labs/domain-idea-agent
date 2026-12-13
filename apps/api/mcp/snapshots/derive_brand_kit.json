@@ -1,0 +1,38 @@
+{
+  "name": "derive_brand_kit",
+  "description": "Derive a tailored brand kit (palette/typography/voice/tagline/positioning) for a name via the Kimi LLM. Set fast=true for 2 palette directions (~2x faster — use when the calling client has tight read timeouts); default is 8 directions. Optionally pass a selected markSvg to also get deterministic SVG exports (recolored mark, mono, inverse, favicon). Returns tokens.css/json + brand.md.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "idea": {
+        "type": "string",
+        "maxLength": 500
+      },
+      "markSvg": {
+        "type": "string"
+      },
+      "paletteAnchor": {
+        "type": "string",
+        "enum": [
+          "forest",
+          "slate",
+          "clay",
+          "surprise"
+        ]
+      },
+      "fast": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}

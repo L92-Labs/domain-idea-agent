@@ -1,0 +1,2178 @@
+/* ==========================================================================
+   Brand Studio — direction-first identity builder.
+   Legacy overlay primitives remain for compatibility; production uses the
+   inline .brand-panel--page layout and the refresh at the end of this file.
+   Tokens reused from :root; generated kits supply their own scoped palettes.
+   ========================================================================== */
+
+.brand-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-header, 10) + 10;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(0.75rem, 4vh, 3rem) clamp(0.75rem, 3vw, 2rem);
+  overflow-y: auto;
+}
+
+.brand-panel {
+  position: relative;
+  width: min(100%, 56rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - clamp(1.5rem, 8vh, 6rem));
+  overflow: hidden;
+}
+
+.brand-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border-bottom: 1px solid var(--line);
+}
+.brand-head h2 {
+  margin: 0.15rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 620;
+  letter-spacing: -0.005em;
+  word-break: break-word;
+}
+
+.brand-close {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+}
+.brand-close:hover {
+  background: var(--field);
+  border-color: var(--accent);
+}
+
+.brand-steps {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.6rem clamp(1rem, 2.5vw, 1.5rem);
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.brand-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--faint);
+  font-size: 0.8rem;
+}
+.brand-steps li.active {
+  color: var(--ink);
+}
+.brand-steps li[aria-disabled="true"] {
+  color: var(--faint);
+}
+.brand-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  background: var(--field);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.brand-steps li.active .brand-step-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface-raised);
+}
+
+.brand-body {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.brand-section {
+  border-top: 1px solid var(--line);
+  padding-top: 1.1rem;
+}
+.brand-section:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.brand-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+.brand-section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 620;
+  color: var(--ink);
+}
+.brand-section-sub {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.brand-section-sub strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.kit-cached-badge {
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+
+/* Carried TLD rendered inline in the brand header (e.g. "foo.dev"). Muted so
+   the name still reads as the primary identity, with the ending as context. */
+.brand-head-tld {
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Availability strip — a secondary live-availability summary that sits at the
+   top of the brand body. Reuses the results-page tld-pill / nsdot vocabulary
+   so signals read the same across surfaces. Kept visually subordinate: one
+   row of pills, one row of registry dots, no chrome. */
+.brand-avail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--field);
+}
+.brand-avail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.brand-avail-head h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.brand-avail-note {
+  font-size: 0.72rem;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+.brand-avail-row,
+.brand-avail-ns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+/* The nsdots inside the strip are smaller than the results-row ones so a full
+   row of 4 fits comfortably above the logo grid. */
+.brand-avail-ns .nsdot {
+  font-size: 0.68rem;
+  padding: 0.12rem 0.45rem;
+}
+.brand-avail-pending {
+  font-size: 0.74rem;
+  color: var(--faint);
+  font-style: italic;
+}
+.brand-avail-error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* Style + concept-count controls (Phase 2 progressive logo grid). */
+.brand-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.1rem;
+  align-items: flex-end;
+  margin: 0 0 0.9rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.brand-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.brand-control-label {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+/* Segmented control: a flat row of >=44px toggles reusing .ra-button sizing.
+   The active item carries [data-on="true"] (styled by the existing rule). */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.segmented .segmented-item {
+  padding: 0.4rem 0.7rem;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 0.78rem;
+}
+
+/* Per-slot candidate card extensions (progressive rendering). */
+.brand-candidate-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.2rem;
+}
+.brand-candidate-placeholder {
+  color: var(--faint);
+  font-size: 0.74rem;
+}
+.brand-candidate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+}
+.brand-candidate-actions .ra-button {
+  flex: 1 1 auto;
+}
+.brand-candidate-actions .text-button {
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+}
+.brand-candidate--loading {
+  align-items: stretch;
+}
+.brand-candidate--error {
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.brand-candidate-error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* Respect reduced-motion preferences: drop the shimmer animation and any
+   non-essential transitions for users who opt out. The cards still render;
+   only the motion is suppressed. */
+@media (prefers-reduced-motion: reduce) {
+  .sk-shimmer,
+  .brand-candidate-canvas.sk-shimmer {
+    animation: none;
+  }
+  .brand-candidate {
+    transition: none;
+  }
+}
+
+/* Logo candidate grid */
+.brand-candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brand-candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  transition: border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease),
+    transform var(--duration-normal) var(--ease);
+}
+.brand-candidate[data-selected="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+/* Phase 1 — cards lift on hover (selected cards keep their selection ring). */
+.brand-candidate:not([data-selected="true"]):hover {
+  border-color: var(--muted);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.brand-candidate-canvas {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  background:
+    repeating-conic-gradient(var(--field) 0% 25%, var(--surface) 0% 50%) 50% / 1.2rem 1.2rem;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.brand-candidate-img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  /* data:image/svg+xml renders as a static image; no script execution. */
+}
+.brand-candidate-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.6rem;
+  row-gap: 0.2rem;
+  margin: 0;
+  font-size: 0.74rem;
+}
+.brand-candidate-meta dt {
+  color: var(--faint);
+}
+.brand-candidate-meta dd {
+  margin: 0;
+  color: var(--ink);
+  text-align: right;
+  word-break: break-word;
+}
+.brand-candidate-badges {
+  min-height: 1rem;
+  display: flex;
+  gap: 0.3rem;
+}
+.brand-candidate .ra-button {
+  margin-top: auto;
+}
+
+.brand-budget-note {
+  margin: 0.7rem 0 0;
+  color: var(--faint);
+  font-size: 0.74rem;
+}
+
+/* Skeleton variants for the logo grid */
+.brand-candidates.skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 0.8rem;
+}
+.brand-candidate.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.sk-shimmer {
+  /* Phase 2 — smoother gradient sweep: a wider 5-stop band over a 250% track
+     with linear easing gives a constant-velocity highlight pass (no ease
+     pause at the edges). Tinted with --ink via the field/surface tokens so
+     the sweep rotates correctly in dark mode. */
+  background: linear-gradient(
+    90deg,
+    var(--field) 0%,
+    color-mix(in srgb, var(--field) 72%, var(--surface-raised)) 20%,
+    color-mix(in srgb, var(--field) 42%, var(--surface-raised)) 50%,
+    color-mix(in srgb, var(--field) 72%, var(--surface-raised)) 80%,
+    var(--field) 100%
+  );
+  background-size: 250% 100%;
+  animation: brand-shimmer 1.6s linear infinite;
+}
+.brand-candidate-canvas.sk-shimmer {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-md);
+}
+.sk-line {
+  height: 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+}
+.sk-line.short {
+  width: 55%;
+}
+@keyframes brand-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -150% 0; }
+}
+
+/* Kit blocks */
+.kit-section { /* alias of .brand-section.kit-section */ }
+.kit-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.kit-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.kit-block-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* PHASE B — selectable palette options. Each option renders as a button row
+ * (radiogroup role) with the family label + a compact 5-swatch preview + a
+ * selected/choose affordance. The whole row is the click target so the touch
+ * footprint stays generous; the selected row gets a distinct border + tint. */
+.kit-palette-options {
+  gap: 0.6rem;
+}
+.kit-palette-options-sub {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+.kit-palette-options-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.kit-palette-option {
+  /* The button fills the row; the inner layout is a 3-track flex. */
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color var(--duration-fast) var(--ease), background var(--duration-fast) var(--ease), transform 0.05s ease;
+}
+.kit-palette-option:hover {
+  border-color: var(--ink);
+}
+.kit-palette-option:active {
+  transform: translateY(1px);
+}
+.kit-palette-option--selected,
+.kit-palette-option[data-selected="true"] {
+  border-color: var(--ink);
+  /* A subtle accent-tinted background so the selected row reads as active. */
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface-raised));
+}
+.kit-palette-option-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.kit-palette-option-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.kit-palette-option-rationale {
+  color: var(--faint);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-palette-option-swatches {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0.25rem;
+}
+.kit-palette-option-swatch {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--swatch, var(--field));
+  border: 1px solid var(--line);
+}
+.kit-palette-option-mark {
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.kit-palette-option--selected .kit-palette-option-mark,
+.kit-palette-option[data-selected="true"] .kit-palette-option-mark {
+  color: var(--ink);
+}
+
+.kit-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-swatch {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.kit-swatch-chip {
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: var(--radius-md);
+  background: var(--swatch, var(--field));
+  border: 1px solid var(--line);
+}
+.kit-swatch-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.kit-swatch-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.kit-swatch-head strong {
+  font-weight: 650;
+  color: var(--ink);
+  text-transform: capitalize;
+  font-size: 0.85rem;
+}
+.kit-swatch-head code {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.kit-swatch-name {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.kit-swatch-rationale {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.kit-type-specimen {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.kit-type-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.kit-type-row dt {
+  color: var(--faint);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.kit-type-row dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+.kit-type-display dd { font-size: 1.15rem; font-weight: 600; }
+.kit-type-body dd { font-size: 1rem; }
+.kit-type-mono dd { font-size: 0.92rem; }
+.kit-type-rationale {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+
+.kit-tagline-text {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.kit-voice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-voice-chip {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.kit-positioning-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.kit-variation-note {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+
+/* Mark variant exports */
+.kit-marks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-mark-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.kit-mark-canvas {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  background:
+    repeating-conic-gradient(var(--field) 0% 25%, var(--surface) 0% 50%) 50% / 1rem 1rem;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.kit-mark-img {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+}
+.kit-mark-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: flex-start;
+}
+.kit-mark-label {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.kit-mark-foot .text-button {
+  min-height: 28px;
+  padding: 0.1rem 0;
+  font-size: 0.74rem;
+}
+
+/* Tokens export */
+.kit-tokens-sub {
+  margin: 0;
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+.kit-tokens-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Usage guidance disclosure */
+.kit-usage > summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0.3rem 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.kit-usage-body {
+  padding-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.kit-usage-rules {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.kit-usage-rules dt {
+  color: var(--faint);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.kit-usage-rules dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+.kit-usage-prohibited {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.kit-usage-prohibited li {
+  margin-bottom: 0.2rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * PHASE 2 — Brand studio richness (typography specimen with REAL font
+ * previews, voice-in-use sample, preview mockups, ZIP download). All classes
+ * scoped under `.kit-*` to match the existing kit vocabulary. Mobile-first;
+ * layouts reflow at the breakpoints already used by the kit grid.
+ * ------------------------------------------------------------------------- */
+
+/* Typography specimen — REAL font previews.
+ * Each row now stacks the font NAME (always in the UI font so it stays
+ * legible) above a sized SAMPLE rendered in the actual kit font. The sample
+ * uses display=swap so the fallback face paints immediately and the webfont
+ * swaps in when it arrives. */
+.kit-type-row dt {
+  grid-column: 1;
+}
+.kit-type-row dd {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.kit-type-name {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+/* PHASE 2 — editable font family input. Mirrors the static .kit-type-name
+ * metrics so the row geometry is identical whether editable or not. Stays
+ * in the UI font (never the kit font) so the family NAME is always legible
+ * regardless of font-load success; the specimen SAMPLE below renders in the
+ * actual kit font. */
+.kit-type-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.3;
+  outline: none;
+  transition: border-color var(--duration-fast) var(--ease),
+    box-shadow var(--duration-fast) var(--ease);
+}
+.kit-type-input:hover {
+  border-color: var(--accent);
+}
+.kit-type-input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.kit-type-sample {
+  display: block;
+  color: var(--ink);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.kit-type-sample--display { font-size: 1.4rem; font-weight: 600; }
+.kit-type-sample--body { font-size: 1rem; font-weight: 400; }
+.kit-type-sample--mono { font-size: 0.92rem; font-weight: 400; }
+
+/* Voice-in-use sample — palette-tinted card showing the kit voice applied to
+ * a hero + subhead + CTAs. Reads palette via --vu-* vars set inline. */
+.kit-voice-use {
+  gap: 0.7rem;
+}
+.kit-voice-use-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.1rem 1.15rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--vu-bg, var(--surface-raised));
+  border: 1px solid var(--line);
+  color: var(--vu-ink, var(--ink));
+}
+.kit-voice-use-eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vu-accent, var(--accent-dark));
+}
+.kit-voice-use-hero {
+  margin: 0;
+  font-size: clamp(1.3rem, 3.2vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--vu-ink, var(--ink));
+  text-wrap: balance;
+}
+.kit-voice-use-subhead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--vu-muted, var(--muted));
+  max-width: 38rem;
+}
+.kit-voice-use-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+.kit-voice-use-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  /* The buttons are visual samples only — strip focus/pointer affordances so
+   * they read as mock copy, not real controls (they are aria-hidden + removed
+   * from the tab order). */
+  cursor: default;
+  pointer-events: none;
+  min-height: 40px;
+  line-height: 1;
+}
+.kit-voice-use-cta--primary {
+  border-radius: var(--radius-md);
+}
+.kit-voice-use-cta--secondary {
+  background: transparent;
+}
+.kit-voice-use-cta--label {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-weight: 600;
+}
+.kit-voice-use-voice-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
+  color: var(--vu-muted, var(--faint));
+  letter-spacing: 0.02em;
+}
+
+/* Preview mockups — three faux artifacts (business card, app icon, website
+ * header) built with plain CSS/SVG. Reads palette via --mk-* vars. */
+.kit-mockups {
+  gap: 0.7rem;
+}
+.kit-mockups-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--faint);
+}
+.kit-mockups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kit-mockup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.kit-mockup-canvas {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background:
+    repeating-conic-gradient(var(--field) 0% 25%, var(--surface) 0% 50%) 50% / 1rem 1rem;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.kit-mockup-label {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* BUSINESS CARD — 3.5 × 2 (1.75:1) aspect, palette bg ground, mark + name +
+ * tagline. The accent dot in the corner echoes the mark's selected-dot
+ * treatment so the card feels of-a-piece with the kit. */
+.kit-mockup-card-canvas {
+  min-height: 9rem;
+}
+.kit-mockup-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 22rem;
+  aspect-ratio: 1.75 / 1;
+  padding: 0.85rem 1rem;
+  background: var(--mk-bg, var(--surface-raised));
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.04),
+    0 8px 24px -12px rgba(0, 0, 0, 0.22);
+  color: var(--mk-primary, var(--ink));
+}
+.kit-mockup-card-mark {
+  width: 2.2rem;
+  height: 2.2rem;
+  object-fit: contain;
+}
+.kit-mockup-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.kit-mockup-card-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--mk-primary, var(--ink));
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.kit-mockup-card-tagline {
+  font-size: 0.74rem;
+  color: var(--mk-muted, var(--muted));
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.kit-mockup-card-dot {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--mk-accent, var(--accent-dark));
+}
+
+/* APP ICON — 1:1 rounded tile in the brand primary (or accent) with the
+ * inverse (white) mark centered. The tile color is the kit primary so the
+ * icon reads as the brand's most saturated expression. */
+.kit-mockup-appicon-canvas {
+  min-height: 9rem;
+}
+.kit-mockup-appicon {
+  width: 6.5rem;
+  height: 6.5rem;
+  display: grid;
+  place-items: center;
+  background: var(--mk-primary, var(--ink));
+  border-radius: 22%;
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.3);
+}
+.kit-mockup-appicon-mark {
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+}
+
+/* WEBSITE HEADER — full-width bar in the surface/bg color, mark + wordmark on
+ * the left and a nav + Get started pill on the right. Reflows gracefully. */
+.kit-mockup-header-canvas {
+  min-height: 9rem;
+  padding: 0.75rem;
+}
+.kit-mockup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  background: var(--mk-surface, var(--surface-raised));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.25);
+}
+.kit-mockup-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.kit-mockup-header-mark {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+.kit-mockup-header-wordmark {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--mk-primary, var(--ink));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.kit-mockup-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.kit-mockup-header-nav-item {
+  display: none;
+  font-size: 0.78rem;
+  color: var(--mk-muted, var(--muted));
+}
+.kit-mockup-header-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--mk-primary, var(--ink));
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+/* ZIP download row — pairs the primary ZIP button with a small descriptor. */
+.kit-zip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--line);
+}
+.kit-zip-button {
+  background: var(--accent-dark, var(--ink));
+  color: #fff;
+  border-color: transparent;
+}
+.kit-zip-button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.kit-zip-note {
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+
+/* Mobile tweaks for PHASE 2 surfaces. Phone-width: stack mockup nav items off,
+ * keep CTAs and the zip row comfortable at 44px touch targets. */
+@media (max-width: 640px) {
+  .kit-mockups-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kit-voice-use-hero {
+    font-size: 1.3rem;
+  }
+}
+
+/* Larger screens: show the header mockup's nav items. */
+@media (min-width: 720px) {
+  .kit-mockup-header-nav-item {
+    display: inline;
+  }
+}
+
+
+/* Error + forbidden state cards */
+.kit-error,
+.kit-forbidden {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.kit-error.rate-limit {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+}
+.kit-error p,
+.kit-forbidden p {
+  margin: 0.4rem 0 0.8rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.brand-error-detail {
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+
+/* Phase 3 — icon-led header for the brand error / forbidden cards. Same
+   pattern as the search-surface .error-head: a state-icon tile + the
+   existing h3 title. The forbidden card uses the warning tint because it's
+   a "free logos paused" notice (operator kill switch / invalid budget), not
+   a hard failure and not an auth wall. */
+.kit-error-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.3rem;
+}
+.kit-error-head .state-icon {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.kit-error-head .brand-section-title {
+  margin: 0;
+}
+
+/* Kit loading skeleton */
+.kit-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.kit-skeleton-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.kit-skeleton .swatch {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+}
+
+/* Small-viewport tuning */
+@media (max-width: 640px) {
+  .brand-panel {
+    max-height: 100vh;
+    border-radius: 0;
+  }
+  .brand-overlay {
+    padding: 0;
+  }
+  .brand-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .kit-type-row {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}
+
+/* ==========================================================================
+   Brand studio page (/brand)
+   Standalone route for the two-step brand panel. Reuses tokens + button
+   patterns from the rest of the app — no new visual language.
+   ========================================================================== */
+
+.brand-studio {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  width: min(100%, 56rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem) 0;
+}
+
+.brand-studio-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand-studio-head h1 {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.brand-studio-sub {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  max-width: 42rem;
+}
+
+.brand-studio-form {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.brand-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  outline: none;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.4;
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+}
+.brand-input::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+.brand-input:hover {
+  border-color: var(--muted);
+}
+.brand-input:focus {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-inset);
+}
+
+.field-optional {
+  color: var(--faint);
+  font-weight: 400;
+  margin-left: 0.35rem;
+}
+
+/* Inline (page) variant of the brand panel — no overlay, no max-height clamp.
+   The panel sits in the normal document flow under the form. */
+.brand-panel--page {
+  position: relative;
+  width: min(100%, 56rem);
+  margin: 0 auto;
+  max-height: none;
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+.brand-panel--page .brand-body {
+  max-height: none;
+  overflow: visible;
+}
+
+/* The form's own heading. Mirrors .field-label weight but reads as an <h2>
+   so the page outline is: h1 (Brand studio) → h2 (How it works / Or enter
+   your own / What you get) → BrandPanel h2. */
+.brand-form-title {
+  margin: 0 0 0.15rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   Brand studio — onboarding empty state (Phase 2)
+   Shown before the first generation. Three blocks (how it works, examples,
+   what you get) reuse the §2 tokens + the §5 component vocabulary. No new
+   visual language — the goal is to soften the bare form-first feel, not
+   introduce a second design system. All §8 a11y rules apply (44×44 targets,
+   focus-visible, AA contrast, reduced-motion via the global block).
+   ========================================================================== */
+
+.brand-empty {
+  display: grid;
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.brand-empty-block {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.brand-empty-title {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Phase 3 — friendly welcome header above the three-block empty grid. An
+   accent-tinted state-icon + a short orientation line so the studio lands
+   as a composed surface, not a bare form. Sits inside .brand-empty so it
+   shares the section's gap rhythm. */
+.brand-empty-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  padding: clamp(0.9rem, 2vw, 1.1rem);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+}
+
+.brand-empty-hero-title {
+  margin: 0.15rem 0 0.35rem;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.brand-empty-hero-sub {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* Phase 3 — per-step inline icon inside the title row. Sits before the
+   title text, decorative (the <ol> already conveys order to AT). */
+.brand-how-step-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0.35rem;
+  color: var(--accent-dark);
+  vertical-align: -0.15em;
+}
+
+/* Phase 3 — per-item icon for the "what you get" grid. Each tile becomes a
+   small icon + text row instead of just text, so the deliverables scan
+   iconographically before the user reads any copy. */
+.brand-get-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+}
+
+.brand-get-item-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent-dark);
+  flex: none;
+}
+
+/* --- How it works: ordered, numbered markers, stacks tight on mobile --- */
+.brand-how-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.brand-how-step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.brand-how-num {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--accent-dark);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 650;
+  /* The number marker is decorative; the <ol> already conveys order to AT. */
+}
+
+.brand-how-step-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.brand-how-step-body {
+  margin: 0.15rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* --- Example chips: real buttons, 44×44 min, AA contrast on surface --- */
+.brand-examples-sub {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.brand-example-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand-example-chip {
+  /* M2.12 / Phase 2 a11y — 44×44 px minimum touch target. inline-flex keeps
+     the two-line label (name + idea) vertically centered while the chip
+     grows to meet the target on single-line content. */
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+
+.brand-example-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.brand-example-chip:active {
+  transform: translateY(1px);
+}
+
+.brand-example-chip-name {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.brand-example-chip-idea {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* --- What you get: responsive card grid --- */
+.brand-get-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand-get-item {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.brand-get-item-title {
+  margin: 0 0 0.2rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.brand-get-item-body {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* --- Responsive: tighten the empty state at mobile widths. The grids above
+     already reflow via auto-fill + minmax(100%, …); this block only nudges
+     spacing + the how-step marker column so the 390 px floor stays clean. --- */
+@media (max-width: 640px) {
+  .brand-empty-block {
+    padding: 1rem;
+  }
+  .brand-how-step {
+    gap: 0.6rem;
+  }
+  .brand-how-num {
+    width: 1.65rem;
+    height: 1.65rem;
+    font-size: 0.8rem;
+  }
+  .brand-how-step-title {
+    font-size: 0.92rem;
+  }
+}
+
+/* Reduced-motion: the global block clamps transitions to 0.01ms; the chip's
+   active translateY is the only brand-empty motion and is already covered. */
+
+/* ==========================================================================
+   Direction-first studio refresh (Oct 2026)
+   Wider working canvas, visible strategy, three comparable colorways, and an
+   applied homepage preview. All colors and type continue to use kit/app tokens.
+   ========================================================================== */
+.brand-panel--page {
+  width: min(100%, 74rem);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.brand-panel--page .brand-head {
+  padding: 0 0 1.1rem;
+  border-bottom: 0;
+}
+
+.brand-panel--page .brand-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.5vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.brand-panel--page .brand-steps {
+  width: fit-content;
+  margin-bottom: 1.25rem;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.brand-panel--page .brand-steps li {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.65rem;
+}
+
+.brand-panel--page .brand-body {
+  gap: 1.25rem;
+  padding: 0;
+}
+
+.brand-panel--page .brand-section {
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.brand-panel--page .brand-section-head {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.brand-panel--page .brand-section-title {
+  margin-top: 0.2rem;
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.brand-panel--page .brand-section-sub {
+  max-width: 65ch;
+  margin-top: 0.45rem;
+  line-height: 1.6;
+}
+
+.kit-section,
+.kit-application {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.panel-kicker {
+  margin-bottom: 0;
+}
+
+/* The strategy is a composed brand board, not another list of schema fields. */
+.kit-direction {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--direction-primary) 14%, transparent);
+  border-top: 4px solid var(--direction-accent);
+  border-radius: var(--radius-lg);
+  background: var(--direction-bg);
+  color: var(--direction-primary);
+}
+
+.kit-direction-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(1.4rem, 3.5vw, 2.75rem);
+}
+
+.kit-direction-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  margin: 0;
+  color: var(--direction-muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.kit-direction-kicker span {
+  color: var(--direction-primary);
+  font-weight: 650;
+}
+
+.kit-direction-tagline {
+  max-width: 15ch;
+  margin: clamp(1.25rem, 3vw, 2.25rem) 0 1rem;
+  color: var(--direction-primary);
+  font-family: var(--direction-display);
+  font-size: clamp(2.2rem, 4.5vw, 4.1rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.kit-direction-positioning {
+  max-width: 49ch;
+  margin: 0;
+  color: var(--direction-primary);
+  font-size: 0.96rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.kit-direction-voice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-direction-voice li {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--direction-primary) 20%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--direction-surface) 58%, transparent);
+  color: var(--direction-primary);
+  font-size: 0.74rem;
+}
+
+.kit-direction-strategy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: clamp(1.4rem, 3.5vw, 2.75rem);
+  background: color-mix(in srgb, var(--direction-surface) 82%, transparent);
+}
+
+.kit-direction-strategy > div {
+  padding: 1rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--direction-primary) 14%, transparent);
+}
+
+.kit-direction-strategy > div:first-child {
+  padding-top: 0;
+}
+
+.kit-direction-strategy > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.kit-direction-strategy dt {
+  color: var(--direction-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.kit-direction-strategy dd {
+  margin: 0.4rem 0 0;
+  color: var(--direction-primary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.kit-direction-reason dd {
+  font-size: 0.96rem;
+}
+
+/* Three colorways read as alternatives, with no truncated rationale. */
+.kit-palette-options-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.kit-palette-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+.kit-palette-option:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.kit-palette-option--selected,
+.kit-palette-option[data-selected="true"] {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.kit-palette-option-swatches {
+  display: flex;
+  width: 100%;
+  height: 3.5rem;
+  gap: 0;
+}
+
+.kit-palette-option-swatch {
+  flex: 1;
+  width: auto;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.kit-palette-option-meta {
+  gap: 0.35rem;
+  padding: 0 1rem;
+}
+
+.kit-palette-option-label {
+  font-size: 1rem;
+}
+
+.kit-palette-option-rationale {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  white-space: normal;
+  text-overflow: initial;
+  overflow: visible;
+}
+
+.kit-palette-option-mark {
+  padding: 0 1rem 1rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.kit-palette-option--selected .kit-palette-option-mark,
+.kit-palette-option[data-selected="true"] .kit-palette-option-mark {
+  color: var(--accent-dark);
+}
+
+/* Functional color roles and type specimens use the wide canvas efficiently. */
+.kit-grid--foundations {
+  gap: 1.5rem;
+}
+
+.kit-block-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.kit-block-sub {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.kit-copy-chip {
+  flex: none;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.kit-swatches {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.kit-swatch {
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.7rem;
+}
+
+.kit-swatch-chip {
+  width: 100%;
+  height: 3.25rem;
+}
+
+.kit-swatch-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.kit-swatch-contrast {
+  width: fit-content;
+  margin-top: 0.2rem;
+  padding: 0.18rem 0.35rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+}
+
+.kit-swatch-contrast[data-pass="false"] {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.kit-type-specimen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.kit-type-row {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 0.55rem;
+  padding: 0.85rem;
+}
+
+.kit-type-sample--display {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+/* Logo exploration is quieter than the strategy, but candidates stay large. */
+.logo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.logo-section .brand-controls {
+  justify-content: space-between;
+  margin: 0;
+  background: var(--field);
+}
+
+.brand-candidates {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.brand-candidate {
+  padding: 0.85rem;
+}
+
+.brand-candidate-canvas {
+  background:
+    radial-gradient(color-mix(in srgb, var(--ink) 10%, transparent) 0.6px, transparent 0.6px) 0 0 / 0.75rem 0.75rem,
+    var(--field);
+}
+
+.brand-candidate-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.brand-candidate-caption span:last-child {
+  flex: none;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+/* Homepage preview — the palette, type, and model-authored copy in one frame. */
+.kit-voice-use-card {
+  padding: 0;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--vu-primary) 14%, var(--line));
+  background: var(--vu-bg);
+  box-shadow: 0 18px 45px -34px color-mix(in srgb, var(--vu-primary) 45%, transparent);
+  font-family: var(--vu-body);
+}
+
+.kit-voice-use-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--vu-primary) 12%, transparent);
+  background: var(--vu-surface);
+}
+
+.kit-voice-use-wordmark {
+  color: var(--vu-primary);
+  font-family: var(--vu-display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.kit-voice-use-nav-links {
+  margin-left: auto;
+  color: var(--vu-muted);
+  font-size: 0.72rem;
+}
+
+.kit-voice-use-nav-cta {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--vu-primary) 28%, transparent);
+  border-radius: var(--radius-sm);
+  color: var(--vu-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.kit-voice-use-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: clamp(1.6rem, 5vw, 4rem);
+}
+
+.kit-voice-use-eyebrow {
+  padding-left: 0.55rem;
+  border-left: 3px solid var(--vu-accent);
+  color: var(--vu-muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.kit-voice-use-hero {
+  max-width: 16ch;
+  font-family: var(--vu-display);
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+
+.kit-voice-use-subhead {
+  max-width: 58ch;
+  font-family: var(--vu-body);
+  font-size: clamp(0.95rem, 1.4vw, 1.08rem);
+  line-height: 1.65;
+}
+
+.kit-voice-use-ctas {
+  margin-top: 0.65rem;
+}
+
+.kit-voice-use-voice-note {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--vu-primary) 12%, transparent);
+  background: var(--vu-surface);
+  color: var(--vu-muted);
+}
+
+.kit-application > .kit-block + .kit-block,
+.kit-application > .kit-tokens {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.kit-mark-card[data-variant="inverse"] .kit-mark-canvas {
+  background: var(--ink-button);
+}
+
+.kit-mark-foot .text-button {
+  min-height: 44px;
+}
+
+@media (max-width: 960px) {
+  .kit-direction {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-direction-strategy {
+    padding-top: 0;
+  }
+
+  .kit-direction-strategy > div:first-child {
+    padding-top: 1rem;
+  }
+
+  .kit-swatches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kit-type-specimen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .brand-candidates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .brand-panel--page .brand-head h2 {
+    font-size: 2.4rem;
+  }
+
+  .brand-panel--page .brand-steps {
+    width: 100%;
+  }
+
+  .brand-panel--page .brand-steps li {
+    flex: 1;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.72rem;
+  }
+
+  .brand-panel--page .brand-section {
+    padding: 1rem;
+  }
+
+  .brand-panel--page .brand-section-head {
+    align-items: flex-start;
+  }
+
+  .kit-direction-main,
+  .kit-direction-strategy {
+    padding: 1.25rem;
+  }
+
+  .kit-direction-tagline {
+    font-size: 2.5rem;
+  }
+
+  .kit-palette-options-list,
+  .brand-candidates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-swatches {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-swatch {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+
+  .kit-swatch-chip {
+    width: 3.5rem;
+    height: 100%;
+    min-height: 3.5rem;
+  }
+
+  .kit-voice-use-nav-links,
+  .kit-voice-use-nav-cta {
+    display: none;
+  }
+
+  .kit-voice-use-body {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .kit-voice-use-hero {
+    font-size: 2.25rem;
+  }
+}
+

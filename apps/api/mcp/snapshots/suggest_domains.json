@@ -1,0 +1,48 @@
+{
+  "name": "suggest_domains",
+  "description": "Generate ranked domain name candidates for an idea (explore mode by default; professional mode requires a Pro API key). Optional `direction` (one short phrase) steers the theme/tone of generation — write concrete, feature-focused briefs; avoid theme words the idea does not mean. Returns one row per unique name with a ranked tlds[] array, scores, enrichment badges, and an advisory verdict.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "idea": {
+        "type": "string",
+        "minLength": 10,
+        "maxLength": 500
+      },
+      "direction": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      },
+      "tlds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "count": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50
+      },
+      "language": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 8
+      },
+      "searchMode": {
+        "type": "string",
+        "enum": [
+          "explore",
+          "professional"
+        ]
+      }
+    },
+    "required": [
+      "idea"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}

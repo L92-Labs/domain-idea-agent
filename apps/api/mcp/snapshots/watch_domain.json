@@ -1,0 +1,19 @@
+{
+  "name": "watch_domain",
+  "description": "Add a domain to the authenticated caller's watchlist. The 6h cron re-checks availability and emails the owner on a taken-to-available transition.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "domain": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 253
+      }
+    },
+    "required": [
+      "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  }
+}
